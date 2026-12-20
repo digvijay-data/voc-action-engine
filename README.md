@@ -5,16 +5,59 @@
 [![CI](https://github.com/digvijay-data/voc-action-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/digvijay-data/voc-action-engine/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+[![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://voc-action-engine.streamlit.app)
+
+> 🔗 **Live demo:** [voc-action-engine.streamlit.app](https://voc-action-engine.streamlit.app) (Streamlit Community Cloud; see [Deploy your own live demo](#deploy-your-own-live-demo))
 
 Most "sentiment dashboards" stop at *"32% of reviews are negative"*. That number doesn't tell a team what to do. This engine goes the rest of the way:
 
 **feedback → aspect-level sentiment → prioritised issues → owner-assigned actions → customers to call back.**
 
-![Dashboard overview](docs/images/overview.png)
+![Demo: overview, action plan, priorities, trends, evidence, close the loop](docs/images/demo.gif)
 
 ---
 
-## What it does
+## The business problem
+
+A consumer brand gets thousands of reviews, support tickets and survey comments every month. The data is all there, but:
+
+- **Nobody reads it all.** Teams skim a few angry reviews and go with their gut.
+- **Averages hide the real problem.** A 3.1★ average doesn't tell you that one product's packaging started leaking last month.
+- **Severe problems get lost in volume.** Five food-safety complaints matter more than 300 "too expensive" ones, but they get buried.
+- **Insight doesn't turn into action.** Dashboards show percentages, but no one is told *what to do*, *who owns it* or *how to measure the fix*.
+
+The cost is real: repeat complaints, lost repeat buyers, bad public ratings and, in food, recall or regulatory risk.
+
+## How it solves it
+
+The engine reads every piece of feedback and answers the questions a CX or operations head actually asks:
+
+| Question | Answer from the engine |
+|---|---|
+| What are customers unhappy about? | Aspect-level sentiment across 10 issue areas, one sentence at a time |
+| What should we fix first? | A 0–100 priority score, with food-safety and allergen issues always P1 |
+| Is anything getting worse right now? | Emerging-issue alerts (last 4 weeks vs the usual rate) |
+| Where exactly is it happening? | The product, city or channel with the highest lift for each complaint |
+| Who should act, and how? | An owner team, a quick win for this week, a strategic fix and a KPI |
+| Which customers need a call today? | A close-the-loop queue with suggested replies |
+| Are we missing a new kind of complaint? | Unsupervised theme discovery that flags themes outside the taxonomy |
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Language | Python 3.10+ |
+| Data | pandas, NumPy |
+| NLP | VADER sentiment (extended with Hinglish and food vocabulary), regex aspect taxonomy, sentence-level aspect-based sentiment |
+| Machine learning | scikit-learn: TF-IDF + NMF topic modelling |
+| Generative AI (optional) | Anthropic Claude API (`anthropic` SDK), grounded JSON action briefs with a rule-based fallback |
+| Dashboard | Streamlit + Plotly |
+| Quality | pytest (27 tests), ruff, GitHub Actions CI |
+| Tooling | Playwright (screenshots / demo GIF), Makefile, Streamlit Community Cloud ready |
+
+---
+
+## How it works: the pipeline
 
 | Step | What happens | How |
 |---|---|---|
@@ -62,6 +105,27 @@ The repo ships a **seeded synthetic dataset** (`data/reviews.csv`, 3,000 rows) f
 | Aspect-level sentiment (complaint vs. praise) | **accuracy 0.99** · complaint precision 1.00 · complaint recall 0.97 (n = 4,383 mentions) |
 
 > ⚠️ **Honest caveat:** synthetic text is cleaner than real reviews, so these numbers are an upper bound. On real, messy feedback, expect the keyword tagger to miss some paraphrases. The *Discovered themes* tab exists to catch exactly those, and the taxonomy in `config.py` is meant to be extended per client.
+
+### What the final output looks like
+
+Each run produces five files in `outputs/`:
+
+| File | What's in it | Who uses it |
+|---|---|---|
+| [`action_plan.md`](outputs/action_plan.md) | Readable report: headline KPIs, ranked issue table, one action card per issue with customer quotes, themes and model quality | Leadership / weekly review |
+| [`issues.csv`](outputs/issues.csv) | Every issue with its score drivers, trend, hotspot and owner | Analysts, BI tools |
+| [`action_plan.csv`](outputs/action_plan.csv) | Action cards in tabular form | Jira / Trello / Sheets import |
+| [`close_the_loop_queue.csv`](outputs/close_the_loop_queue.csv) | Customers to contact, with urgency and a suggested reply | Support team |
+| [`topics.csv`](outputs/topics.csv) | Discovered themes and the issue each one maps to | Analysts extending the taxonomy |
+
+Example action card from the report:
+
+> **1. [P1] Packaging & Leakage · 🚨 emerging**  
+> **What's happening:** 209 complaints (46% of 457 mentions are negative); concentrated in Dal Makhani Ready Meal (product, 2.4x); rising fast: 57 in the last 4 weeks vs ~30 usual.  
+> **Owner:** Packaging / Supply Chain  
+> **Quick win (this week):** Quarantine current packaging batch for Dal Makhani Ready Meal; add an extra tamper/leak seal at the packing line this week.  
+> **Strategic fix:** Run a drop + temperature leak test (ISTA-style) on the container/lid supplier and qualify an alternate supplier.  
+> **Measure success by:** Packaging-related complaints per 1,000 orders  
 
 Full generated report: [`outputs/action_plan.md`](outputs/action_plan.md). Machine-readable outputs: [`issues.csv`](outputs/issues.csv), [`action_plan.csv`](outputs/action_plan.csv), [`close_the_loop_queue.csv`](outputs/close_the_loop_queue.csv), [`topics.csv`](outputs/topics.csv).
 
@@ -173,6 +237,18 @@ python -m voc_engine run --llm             # or switch on "AI action briefs" in 
 
 If the API is unreachable, rate-limited or declines the request, the engine falls back to the playbook for that card. It never crashes. The default model is `claude-opus-5-5`; override it with `VOC_LLM_MODEL`.
 
+### Deploy your own live demo
+
+The repo is ready for [Streamlit Community Cloud](https://share.streamlit.io) (free):
+
+1. Push the repo to GitHub (public).
+2. Go to [share.streamlit.io](https://share.streamlit.io), click **Create app**, then **Deploy a public app from GitHub**.
+3. Repository `digvijay-data/voc-action-engine`, branch `main`, main file `app/streamlit_app.py`.
+4. Under **App URL**, choose `voc-action-engine` so the link matches the badge above, then click **Deploy**.
+5. Optional: to enable AI briefs, add `ANTHROPIC_API_KEY = "sk-ant-..."` under **Advanced settings → Secrets**. Without it, the demo uses the rule-based playbook.
+
+`requirements.txt` at the repo root is installed automatically, and the sample dataset ships in `data/`, so the demo works without any setup.
+
 ---
 
 ## How the priority score works
@@ -214,6 +290,7 @@ voc-action-engine/
 ├── outputs/                    # sample results (report + CSVs)
 ├── tests/                      # 27 pytest tests (NLP, data, pipeline, LLM fallback)
 ├── scripts/screenshots.py      # regenerates README screenshots (Playwright)
+├── scripts/demo_gif.py         # records the README demo GIF
 └── .github/workflows/ci.yml    # lint + tests + CLI smoke test on every push
 ```
 
