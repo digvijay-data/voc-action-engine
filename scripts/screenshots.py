@@ -13,12 +13,16 @@ from playwright.sync_api import sync_playwright
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "images"
 TABS = {
-    "action_plan": "📋 Action plan",
     "priorities": "📊 Issue priorities",
     "trends": "📈 Trends",
     "themes": "🧩 Discovered themes",
     "close_the_loop": "📞 Close the loop",
 }
+
+
+def scroll_to(locator) -> None:
+    # Streamlit scrolls inside its own container, so scroll the element itself into view.
+    locator.evaluate("el => el.scrollIntoView({block: 'start'})")
 
 
 def main() -> None:
@@ -34,12 +38,35 @@ def main() -> None:
         page.wait_for_selector("text=Prioritised actions", timeout=60_000)
         page.wait_for_timeout(2500)
         page.screenshot(path=OUT / "overview.png")
+
+        # Action plan: the first (expanded) action card in full
+        scroll_to(page.get_by_text("Prioritised actions"))
+        page.wait_for_timeout(800)
+        page.screenshot(path=OUT / "action_plan.png")
+
+        # Heatmap further down the priorities tab
+        page.get_by_role("tab", name="📊 Issue priorities").click()
+        page.wait_for_timeout(2500)
+        scroll_to(page.get_by_text("Where sentiment breaks down"))
+        page.wait_for_timeout(800)
+        page.screenshot(path=OUT / "heatmap.png")
+
+        # Evidence explorer with a search applied
+        page.get_by_role("tab", name="🔎 Evidence explorer").click()
+        page.wait_for_timeout(1500)
+        box = page.get_by_placeholder("e.g. leaked, refund, salty")
+        box.fill("leaked")
+        box.press("Enter")
+        page.wait_for_timeout(2500)
+        scroll_to(page.get_by_role("tab", name="🔎 Evidence explorer"))
+        page.wait_for_timeout(800)
+        page.screenshot(path=OUT / "evidence_explorer.png")
+
         for name, label in TABS.items():
             tab = page.get_by_role("tab", name=label)
             tab.click()
             page.wait_for_timeout(2500)
-            # Streamlit scrolls inside its own container: bring the tab content to the top.
-            tab.evaluate("el => el.scrollIntoView({block: 'start'})")
+            scroll_to(tab)
             page.wait_for_timeout(800)
             page.screenshot(path=OUT / f"{name}.png")
         browser.close()

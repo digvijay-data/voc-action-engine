@@ -52,7 +52,7 @@ The repo ships a **seeded synthetic dataset** (`data/reviews.csv`, 3,000 rows) f
 | Packaging leaks spike on *Dal Makhani Ready Meal* in the last ~5 weeks | ✅ Ranked **#1 P1**, flagged **emerging** (57 complaints in 4 weeks vs ~30 usual, 1.9×), hotspot **Dal Makhani, 2.4× lift** |
 | Rare but severe food-safety incidents (mould, hair, food poisoning) | ✅ Forced to **P1** despite lower volume. 121 reviews queued for 24h callback |
 | Allergen / labelling mismatches | ✅ Escalated to **P1** via critical-mention rule (allergen errors are recall-class in food) |
-| Ordinary background noise on price, portion, support | ✅ P2/P3, kept on the monitor list |
+| Ordinary background complaints on price, portion, refunds, app and support | ✅ Ranked P2, below the planted problems |
 
 **Model quality against the generator's ground-truth labels:**
 
@@ -69,8 +69,41 @@ Full generated report: [`outputs/action_plan.md`](outputs/action_plan.md). Machi
 
 ## Screenshots
 
-| Issue priorities & impact matrix | Trends (the packaging spike is visible) |
-|---|---|
+All screenshots are of the real running app on the sample dataset, captured with [`scripts/screenshots.py`](scripts/screenshots.py).
+
+**1. Overview:** KPIs, an emerging-issue alert and a food-safety warning on one screen.
+
+![Overview](docs/images/overview.png)
+
+**2. Action plan:** each issue gets an owner, a quick win for this week, a strategic fix, a KPI and real customer quotes.
+
+![Action plan](docs/images/action_plan.png)
+
+**3. Issue priorities:** priority score per issue and an impact matrix (volume × negativity, bubble = value at risk).
+
+![Issue priorities](docs/images/priorities.png)
+
+**4. Product × issue heatmap:** shows where sentiment breaks down, plus the full scored issue table.
+
+![Heatmap](docs/images/heatmap.png)
+
+**5. Trends:** weekly sentiment and complaints per issue. The planted packaging spike in November is clearly visible.
+
+![Trends](docs/images/trends.png)
+
+**6. Evidence explorer:** search and filter every review behind the numbers (here: "leaked").
+
+![Evidence explorer](docs/images/evidence_explorer.png)
+
+**7. Discovered themes and model quality:** NMF topics from negative feedback, mapped to known issues, with tagging F1 and sentiment accuracy.
+
+![Discovered themes](docs/images/themes.png)
+
+**8. Close the loop:** customers to call back, ordered by urgency, each with a suggested first reply.
+
+![Close the loop](docs/images/close_the_loop.png)
+
+---|---|
 | ![Priorities](docs/images/priorities.png) | ![Trends](docs/images/trends.png) |
 
 | Discovered themes + model quality | Close-the-loop queue |
