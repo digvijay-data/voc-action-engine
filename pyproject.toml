@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voc-action-engine"
-version = "1.0.0"
+version = "2.0.0"
 description = "Turn raw customer feedback into a prioritised, owner-assigned action plan (aspect-based sentiment, trend detection, optional LLM briefs)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,9 @@ voc-engine = "voc_engine.cli:main"
 
 [tool.setuptools]
 packages = ["voc_engine"]
+
+[tool.setuptools.package-data]
+voc_engine = ["sentiment_model.npz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

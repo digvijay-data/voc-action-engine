@@ -5,6 +5,7 @@ Run:  streamlit run app/streamlit_app.py
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -19,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from voc_engine import generate_reviews, normalize_columns, run_pipeline  # noqa: E402
 from voc_engine.config import ASPECTS  # noqa: E402
 from voc_engine.llm import llm_available  # noqa: E402
+from voc_engine.nlp import analyze  # noqa: E402
 from voc_engine.report import to_markdown  # noqa: E402
 
 st.set_page_config(page_title="VOC Action Engine", page_icon="🗣️", layout="wide")
@@ -120,7 +122,7 @@ if k["critical_reviews"]:
                "(mould, food poisoning, expired, allergy…). See **Close the loop**.")
 
 tabs = st.tabs(["📋 Action plan", "📊 Issue priorities", "📈 Trends", "🔎 Evidence explorer",
-                "🧩 Discovered themes", "📞 Close the loop"])
+                "🧩 Discovered themes", "📞 Close the loop", "🧪 Real-review check"])
 
 # ---------------------------------------------------------------- action plan
 with tabs[0]:
@@ -285,3 +287,32 @@ with tabs[5]:
                                 "suggested_reply": st.column_config.TextColumn(width="large")})
     st.download_button("⬇️ Download queue (CSV)", res.loop_queue.to_csv(index=False),
                        "close_the_loop_queue.csv", "text/csv")
+
+# ---------------------------------------------------------------- accuracy on real reviews
+with tabs[6]:
+    st.subheader("Try one review")
+    text = st.text_area("Customer review", "No flavor at all, and the cookies arrived hard as a rock. "
+                        "The price was good though.", height=90)
+    if text.strip():
+        one, found = analyze(normalize_columns(pd.DataFrame({"text": [text]})))
+        a, b = st.columns([1, 2])
+        a.metric("Overall", one.loc[0, "sentiment_label"].title(), f"{one.loc[0, 'sentiment']:+.2f}", delta_color="off")
+        b.dataframe(pd.DataFrame({
+            "Issue": [ASPECTS[x].label for x in found["aspect"]],
+            "Verdict": ["Complaint" if n else "Praise or neutral" for n in found["is_negative"]],
+            "Score": found["aspect_sentiment"].round(2),
+        }), hide_index=True, use_container_width=True)
+    path = ROOT / "outputs" / "real_review_eval.json"
+    if path.exists():
+        m = json.loads(path.read_text())
+        new, old, issues_test = m["sentiment"], m["sentiment_vader_only"], m["issue_tagging_test"]
+        st.subheader("Accuracy on real Amazon food reviews")
+        st.caption(f"{new['reviews']:,} reviews the model never saw, scored against the customer's own star rating. "
+                   f"Issue tagging is scored on {issues_test['reviews']} labelled reviews.")
+        c = st.columns(4)
+        c[0].metric("Complaints caught", f"{new['complaints_caught']:.0%}",
+                    f"{(new['complaints_caught'] - old['complaints_caught']) * 100:+.0f} pts vs VADER")
+        c[1].metric("Happy vs unhappy accuracy", f"{new['accuracy']:.0%}",
+                    f"{(new['accuracy'] - old['accuracy']) * 100:+.0f} pts vs VADER")
+        c[2].metric("Flagged complaints that are real", f"{new['complaint_precision']:.0%}")
+        c[3].metric("Issue tagging F1", f"{issues_test['f1']:.2f}")

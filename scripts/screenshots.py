@@ -17,6 +17,7 @@ TABS = {
     "trends": "📈 Trends",
     "themes": "🧩 Discovered themes",
     "close_the_loop": "📞 Close the loop",
+    "real_reviews": "🧪 Real-review check",
 }
 
 

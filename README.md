@@ -4,7 +4,9 @@
 
 [![CI](https://github.com/digvijay-data/voc-action-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/digvijay-data/voc-action-engine/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![License: MIT
+
+**Data credits:** the sentiment model is trained on the Amazon and Yelp review benchmarks of Zhang, Zhao and LeCun, *Character-level Convolutional Networks for Text Classification* (NIPS 2015), built from McAuley and Leskovec (2013) and the Yelp Dataset Challenge 2015. Their review texts are not included in this repo; `scripts/train_sentiment.py` explains how to download them.](https://img.shields.io/badge/license-MIT-green)
 [![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://voc-action-engine.streamlit.app)
 
 > 🔗 **Live demo:** [voc-action-engine.streamlit.app](https://voc-action-engine.streamlit.app) (Streamlit Community Cloud; see [Deploy your own live demo](#deploy-your-own-live-demo))
@@ -14,6 +16,26 @@ Most "sentiment dashboards" stop at *"32% of reviews are negative"*. That number
 **feedback → aspect-level sentiment → prioritised issues → owner-assigned actions → customers to call back.**
 
 ![Demo: overview, action plan, priorities, trends, evidence, close the loop](docs/images/demo.gif)
+
+---
+
+## Checked on real customer reviews
+
+The dashboard sample is synthetic, so version 2 was also tested on **1,283 real Amazon food reviews** from the test split of a public benchmark. The engine saw only the text. The customer's own star rating was the answer key.
+
+| On unseen real reviews | v1 (VADER) | v2 (trained model + VADER) |
+|---|---:|---:|
+| Complaints caught (1-2 star reviews) | 42% | **84%** |
+| Happy vs unhappy accuracy | 72% | **90%** |
+| Flagged complaints that really were complaints | 92% | **94%** |
+| Issue tagging F1 (68 labelled reviews) | 0.77 | **0.84** |
+| Complaint or praise per issue | 78% | **88%** |
+
+VADER counts emotional words, so it missed complaints like *"No flavor at all"* or *"hard as a rock"*. The new model learned from about 185,000 real Amazon and Yelp reviews. It adds 0.3 MB, runs on NumPy alone and is blended 80/20 with VADER, which still covers the Hinglish words. Full numbers: [`outputs/real_review_eval.json`](outputs/real_review_eval.json).
+
+The labelled test set is small (68 reviews, mostly about taste and price), so treat the last two rows as indicative.
+
+![Real-review check tab](docs/images/real_reviews.png)
 
 ---
 
@@ -48,11 +70,11 @@ The engine reads every piece of feedback and answers the questions a CX or opera
 |---|---|
 | Language | Python 3.10+ |
 | Data | pandas, NumPy |
-| NLP | VADER sentiment (extended with Hinglish and food vocabulary), regex aspect taxonomy, sentence-level aspect-based sentiment |
-| Machine learning | scikit-learn: TF-IDF + NMF topic modelling |
+| NLP | Sentiment model trained on 185k real reviews, blended with VADER (extended with Hinglish and food vocabulary), regex aspect taxonomy, sentence-level aspect-based sentiment |
+| Machine learning | scikit-learn: TF-IDF + logistic regression (sentiment), TF-IDF + NMF (topic modelling) |
 | Generative AI (optional) | Anthropic Claude API (`anthropic` SDK), grounded JSON action briefs with a rule-based fallback |
 | Dashboard | Streamlit + Plotly |
-| Quality | pytest (27 tests), ruff, GitHub Actions CI |
+| Quality | pytest (31 tests), ruff, GitHub Actions CI |
 | Tooling | Playwright (screenshots / demo GIF), Makefile, Streamlit Community Cloud ready |
 
 ---
@@ -62,7 +84,7 @@ The engine reads every piece of feedback and answers the questions a CX or opera
 | Step | What happens | How |
 |---|---|---|
 | 1. **Ingest** | Any CSV with a text column. Date, rating, product, channel, region and customer tier are used when present, and column names are auto-detected. | `pandas` with column aliasing (works on e.g. Amazon Fine Food Reviews exports as-is) |
-| 2. **Aspect-based sentiment** | Each review is split into sentences. Every sentence is tagged with issues (packaging, delivery, food safety…) and scored on its own, so *"Tastes great but the lid leaked"* counts as **+taste / −packaging**, not "neutral". | Keyword taxonomy + VADER, extended with Hinglish and food-domain vocabulary (`bekaar`, `mehenga`, `soggy`, `never arrived`…). Star rating used as a weak prior |
+| 2. **Aspect-based sentiment** | Each review is split into sentences. Every sentence is tagged with issues (packaging, delivery, food safety…) and scored on its own, so *"Tastes great but the lid leaked"* counts as **+taste / −packaging**, not "neutral". | Keyword taxonomy + trained sentiment model + VADER, extended with Hinglish and food-domain vocabulary (`bekaar`, `mehenga`, `soggy`, `never arrived`…). Star rating used as a weak prior |
 | 3. **Prioritise** | Every issue gets a 0–100 score from six visible drivers: volume, negativity, intensity, **trend**, **severity** and **value at risk**. Anything with food-safety or allergen mentions is forced to P1. | Weighted, min-max-normalised scoring in `scoring.py`. All weights are in `config.py` |
 | 4. **Detect emerging issues** | Flags issues where complaints in the last 4 weeks run ≥1.5× the usual rate. | Windowed trend ratio with smoothing |
 | 5. **Find the hotspot** | Finds the product, region or channel that over-indexes on each complaint, e.g. *"Dal Makhani, 2.4× lift"*. | Lift analysis with minimum support |
@@ -74,7 +96,7 @@ The engine reads every piece of feedback and answers the questions a CX or opera
 flowchart LR
     A[CSV: reviews / tickets / NPS] --> B[Normalise columns]
     B --> C[Sentence split + aspect tagging]
-    C --> D[Sentence-level sentiment<br/>VADER + domain lexicon]
+    C --> D[Sentence-level sentiment<br/>trained model + VADER + domain lexicon]
     D --> E[Aspect mentions]
     E --> F[Priority scoring<br/>volume · negativity · intensity<br/>trend · severity · value at risk]
     E --> G[Hotspot lift<br/>product / region / channel]
@@ -92,7 +114,7 @@ The repo ships a **seeded synthetic dataset** (`data/reviews.csv`, 3,000 rows) f
 
 | Planted story | Did the engine find it? |
 |---|---|
-| Packaging leaks spike on *Dal Makhani Ready Meal* in the last ~5 weeks | ✅ Ranked **#1 P1**, flagged **emerging** (57 complaints in 4 weeks vs ~30 usual, 1.9×), hotspot **Dal Makhani, 2.4× lift** |
+| Packaging leaks spike on *Dal Makhani Ready Meal* in the last ~5 weeks | ✅ Listed **first among P1s** because it is flagged **emerging** (57 complaints in 4 weeks vs ~30 usual, 1.9×), hotspot **Dal Makhani, 2.4× lift** |
 | Rare but severe food-safety incidents (mould, hair, food poisoning) | ✅ Forced to **P1** despite lower volume. 121 reviews queued for 24h callback |
 | Allergen / labelling mismatches | ✅ Escalated to **P1** via critical-mention rule (allergen errors are recall-class in food) |
 | Ordinary background complaints on price, portion, refunds, app and support | ✅ Ranked P2, below the planted problems |
@@ -102,9 +124,9 @@ The repo ships a **seeded synthetic dataset** (`data/reviews.csv`, 3,000 rows) f
 | Component | Metric |
 |---|---|
 | Aspect tagging | precision 0.96 · recall 0.98 · **F1 0.97** |
-| Aspect-level sentiment (complaint vs. praise) | **accuracy 0.99** · complaint precision 1.00 · complaint recall 0.97 (n = 4,383 mentions) |
+| Aspect-level sentiment (complaint vs. praise) | accuracy above 0.99 (n = 4,383 mentions). The generator reuses a fixed set of sentences and the vocabulary covers them, so read this as a regression test |
 
-> ⚠️ **Honest caveat:** synthetic text is cleaner than real reviews, so these numbers are an upper bound. On real, messy feedback, expect the keyword tagger to miss some paraphrases. The *Discovered themes* tab exists to catch exactly those, and the taxonomy in `config.py` is meant to be extended per client.
+> ⚠️ **Honest caveat:** synthetic text is cleaner than real reviews. The numbers to trust are in [Checked on real customer reviews](#checked-on-real-customer-reviews). The *Discovered themes* tab catches complaints the keyword tagger misses, and the taxonomy in `config.py` is meant to be extended per client.
 
 ### What the final output looks like
 
@@ -194,17 +216,17 @@ streamlit run app/streamlit_app.py
 CLI output:
 
 ```text
-Analysed 3,000 reviews | avg rating 3.14 | 37% negative | 5 P1 issues | 1 emerging
+Analysed 3,000 reviews | avg rating 3.14 | 43% negative | 6 P1 issues | 1 emerging
 
 Top issues:
-  [P1] Packaging & Leakage        score  62.1  hotspot: Dal Makhani Ready Meal (product, 2.4x)
-  [P1] Delivery & Timeliness      score  61.9  hotspot: no single hotspot
-  [P1] Taste & Quality            score  57.2  hotspot: no single hotspot
-  [P1] Freshness & Food Safety    score  51.8  hotspot: Chennai (region, 1.56x)
-  [P1] Nutrition & Labelling      score  21.7  hotspot: Dal Makhani Ready Meal (product, 1.41x)
+  [P1] Packaging & Leakage        score  60.7  hotspot: Dal Makhani Ready Meal (product, 2.4x)
+  [P1] Taste & Quality            score  65.5  hotspot: no single hotspot
+  [P1] Delivery & Timeliness      score  61.5  hotspot: no single hotspot
+  [P1] Price & Value              score  58.3  hotspot: Paneer Butter Masala Bowl (product, 1.35x)
+  [P1] Freshness & Food Safety    score  55.8  hotspot: Chennai (region, 1.52x)
 
 Aspect tagging F1 vs ground truth: 0.971
-Aspect sentiment accuracy vs ground truth: 0.986
+Aspect sentiment accuracy vs ground truth: 1.0
 ```
 
 ### Use your own data
@@ -278,6 +300,8 @@ voc-action-engine/
 ├── voc_engine/
 │   ├── config.py               # taxonomy, lexicon, playbook, scoring weights  ← customise here
 │   ├── data.py                 # CSV loader + column mapping + synthetic data generator
+│   ├── sentiment_model.py      # model trained on real reviews (NumPy inference)
+│   ├── real_data.py            # loaders for the public review benchmarks
 │   ├── nlp.py                  # cleaning, sentence split, aspect tagging, sentiment, evaluation
 │   ├── scoring.py              # priority score, trends, emerging issues, hotspot lift
 │   ├── topics.py               # TF-IDF + NMF theme discovery
@@ -287,8 +311,11 @@ voc-action-engine/
 │   ├── report.py               # Markdown + CSV outputs
 │   └── cli.py                  # `python -m voc_engine generate|run`
 ├── data/reviews.csv            # 3,000-row seeded sample dataset
+├── data/real_review_labels.csv # issue labels for 182 real reviews (row numbers, no text)
 ├── outputs/                    # sample results (report + CSVs)
-├── tests/                      # 27 pytest tests (NLP, data, pipeline, LLM fallback)
+├── tests/                      # 31 pytest tests (NLP, data, pipeline, LLM fallback)
+├── scripts/train_sentiment.py  # retrains the sentiment model
+├── scripts/evaluate_real.py    # accuracy on real reviews
 ├── scripts/screenshots.py      # regenerates README screenshots (Playwright)
 ├── scripts/demo_gif.py         # records the README demo GIF
 └── .github/workflows/ci.yml    # lint + tests + CLI smoke test on every push
@@ -298,7 +325,7 @@ voc-action-engine/
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q        # 27 passed
+pytest -q        # 31 passed
 ruff check .
 ```
 
@@ -314,7 +341,7 @@ The tests check, among other things, that the planted packaging spike is detecte
 ## Limitations and next steps
 
 - Keyword-based aspect tagging is transparent and fast, but it misses paraphrases. Next step: zero-shot or fine-tuned aspect classification, kept behind the same interface.
-- VADER is English-first. The Hinglish patch covers common words only. A multilingual transformer would help with fully Hindi or regional-language feedback.
+- The sentiment model learned from English reviews in the US market. The Hinglish patch covers common words only. A multilingual transformer would help with fully Hindi or regional-language feedback.
 - Trend detection uses fixed windows. Seasonality-aware baselines (e.g. STL) would reduce false alarms around festivals and sales.
 - Connectors for Play Store, Zendesk and Google Reviews APIs would replace the CSV step.
 

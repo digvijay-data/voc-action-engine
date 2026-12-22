@@ -134,7 +134,9 @@ def score_aspects(reviews: pd.DataFrame, mentions: pd.DataFrame,
     ]
     agg["hotspot_value"] = [h["value"] or "all segments" for h in hot.values()]
     agg = agg.reset_index().rename(columns={"index": "aspect"})
-    return agg.sort_values(["priority", "priority_score"], ascending=[True, False]).reset_index(drop=True)
+    # Within a priority level, an issue that is spiking now goes ahead of steady background complaints.
+    return agg.sort_values(["priority", "emerging", "priority_score"],
+                           ascending=[True, False, False]).reset_index(drop=True)
 
 
 def _complete_weeks(dates: pd.Series, last_date) -> pd.Series:

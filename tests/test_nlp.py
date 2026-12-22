@@ -1,6 +1,7 @@
 import pandas as pd
 
 from voc_engine.nlp import analyze, clean_text, sentiment, split_sentences, tag_aspects
+from voc_engine.sentiment_model import get_model
 
 
 def test_clean_text_strips_urls_html_and_whitespace():
@@ -54,3 +55,26 @@ def test_critical_flag():
     reviews, mentions = analyze(df)
     assert reviews["critical"].tolist() == [True, False]
     assert mentions.loc[mentions.review_id == "A", "critical_mention"].any()
+
+
+def test_complaints_without_emotional_words():
+    # VADER alone scores these as neutral or positive.
+    assert sentiment("No flavor at all, it was like I put nothing in the batter.") < -0.05
+    assert sentiment("These taste like cardboard and I threw the box away.") < -0.05
+
+
+def test_real_review_vocabulary():
+    assert "food_safety" in tag_aspects("The whole case was stale")
+    assert "price" in tag_aspects("A little pricey for a small box")
+    assert "food_safety" not in tag_aspects("A sweet and sour candy")
+    assert "packaging" not in tag_aspects("Beans are packed with protein")
+
+
+def test_model_handles_unknown_text():
+    assert get_model().score("") == 0.0
+    assert get_model().score("\u0938\u094d\u0935\u093e\u0926") == 0.0
+
+
+def test_disgust_about_contamination_is_not_a_taste_complaint():
+    assert tag_aspects("Found a hair in the food, disgusting.") == ["food_safety"]
+    assert tag_aspects("The sauce was disgusting.") == ["taste"]

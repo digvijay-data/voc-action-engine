@@ -18,6 +18,7 @@ import pandas as pd
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from .config import ASPECTS, CRITICAL_TERMS, LEXICON_PATCH, PHRASE_SENTIMENT, Settings
+from .sentiment_model import get_model
 
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\s+(?:but|however|although)\s+", re.IGNORECASE)
 _WS = re.compile(r"\s+")
@@ -50,16 +51,29 @@ ASPECT_PATTERNS = {key: _kw_pattern(a.keywords) for key, a in ASPECTS.items()}
 CRITICAL_PATTERN = _kw_pattern(CRITICAL_TERMS)
 
 
+# "Found a hair in it, disgusting" is a safety complaint, not a comment on the recipe.
+_DISGUST = re.compile(r"\b(?:disgusting|gross|yuck|inedible)\b", re.IGNORECASE)
+
+
 def tag_aspects(sentence: str) -> list[str]:
-    return [key for key, pat in ASPECT_PATTERNS.items() if pat.search(sentence)]
+    tags = [key for key, pat in ASPECT_PATTERNS.items() if pat.search(sentence)]
+    if "taste" in tags and "food_safety" in tags and not ASPECT_PATTERNS["taste"].search(_DISGUST.sub(" ", sentence)):
+        tags.remove("taste")
+    return tags
 
 
 _PHRASES = [(re.compile(rf"\b{re.escape(p)}\b", re.IGNORECASE), v) for p, v in PHRASE_SENTIMENT.items()]
 
 
+# Share of the score that comes from the trained model; the rest is VADER with the Hinglish and food
+# vocabulary, which the model (trained on English reviews) doesn't know.
+MODEL_WEIGHT = 0.8
+
+
 def sentiment(text: str) -> float:
-    """VADER compound score (-1..1) nudged by domain multi-word expressions."""
-    score = get_analyzer().polarity_scores(text)["compound"]
+    """Score from -1 to 1: trained model blended with VADER, nudged by domain expressions."""
+    vader = get_analyzer().polarity_scores(text)["compound"]
+    score = MODEL_WEIGHT * get_model().score(text) + (1 - MODEL_WEIGHT) * vader
     nudge = sum(v for pat, v in _PHRASES if pat.search(text))
     return float(np.clip(score + nudge, -1.0, 1.0))
 

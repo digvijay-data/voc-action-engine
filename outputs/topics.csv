@@ -1,11 +1,11 @@
 topic,top_terms,size,share,mapped_aspect,is_new_theme,example
-8,"texture, undercooked, texture rubbery, rubbery undercooked, rubbery, texture soggy, taste, taste bland",402,0.242,Taste & Quality,False,Taste was bland and the texture was soggy.
-1,"app, failed, failed app, payment failed, checkout, crashed checkout, checkout payment, crashed",291,0.176,App & Checkout,False,the order failed in the app.
-10,"pouch burst, pouch, burst, box crushed, crushed, crushed pouch, box, stomach upset",208,0.125,Packaging & Leakage,False,Box was crushed and the pouch had burst.
-9,"totally, totally unacceptable, unacceptable, opened, mould opened, mould, opened totally, hair",159,0.096,Freshness & Food Safety,False,"Allergen info missing, it contains nuts and my son has an allergy."
-3,"customer, days, ticket, reply, customer care, care, reply customer, care days",143,0.086,Customer Support,False,No reply from customer care for five days.
-5,"refund, waiting refund, waiting, weeks, refund weeks, refused, refused refund, refund item",126,0.076,Refunds & Returns,False,They refused a refund even though the item was damaged.
-7,"upi, upi payment, payment deducted, deducted, payment, payment failed, checkout payment, crashed",101,0.061,App & Checkout,False,UPI payment got deducted
-2,"leaked, gravy, spilled, spilled bag, leaked gravy, gravy spilled, bag, container",99,0.06,Packaging & Leakage,False,the container leaked and gravy spilled all over the bag.
-4,"quantity, expensive, expensive quantity, reduced, bowl, half, reduced bowl, quantity reduced",93,0.056,Portion Size,False,"Quantity has reduced, the bowl was half empty."
-6,"pack, reached, pack expired, expired, expired reached, pack looks, protein, protein claim",36,0.022,Freshness & Food Safety,False,The pack was expired when it reached me.
+1,"app, failed, failed app, payment, checkout, app crashed, crashed checkout, checkout payment",879,0.354,App & Checkout,False,App crashed during checkout and the payment failed.
+9,"ticket, responded, customer support, support responded, responded ticket, support, raised, response",389,0.157,Customer Support,False,"Raised a ticket twice, still no response."
+10,"kept, kept transferring, transferring, agent, agent rude, rude kept, rude, took ages",279,0.112,Customer Support,False,The agent was rude and kept transferring my call.
+7,"refund, waiting refund, waiting, weeks, refund weeks, damaged, refused refund, refused",219,0.088,Refunds & Returns,False,They refused a refund even though the item was damaged.
+4,"quantity, expensive quantity, expensive, reduced, reduced bowl, quantity reduced, bowl half, bowl",154,0.062,Portion Size,False,"Quantity has reduced, the bowl was half empty."
+6,"texture, texture rubbery, undercooked, rubbery undercooked, rubbery, soggy, taste, taste bland",151,0.061,Taste & Quality,False,Texture was rubbery and it was undercooked.
+2,"leaked, gravy, box, gravy spilled, container, spilled bag, spilled, leaked gravy",123,0.05,Packaging & Leakage,False,"Packaging ekdum bekaar, the gravy leaked in the box."
+5,"pack, reached, expired reached, expired, pack expired, protein, looks misleading, looks",115,0.046,Freshness & Food Safety,False,The pack was expired when it reached me.
+3,"days, delayed, delayed days, delivery, delivery delayed, customer care, reply, reply customer",88,0.035,Delivery & Timeliness,False,Delivery was delayed by almost two days.
+8,"label, calories label, label match, match, website, match website, calories, added",87,0.035,Nutrition & Labelling,False,calories on the label don't match the website.

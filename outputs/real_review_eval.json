@@ -1,0 +1,30 @@
+{
+  "sentiment": {
+    "reviews": 1283,
+    "accuracy": 0.897,
+    "complaints_caught": 0.836,
+    "complaint_precision": 0.939
+  },
+  "sentiment_vader_only": {
+    "reviews": 1283,
+    "accuracy": 0.719,
+    "complaints_caught": 0.422,
+    "complaint_precision": 0.923
+  },
+  "issue_tagging_dev": {
+    "reviews": 114,
+    "precision": 0.92,
+    "recall": 0.925,
+    "f1": 0.923,
+    "polarity_accuracy": 0.923,
+    "mentions": 142
+  },
+  "issue_tagging_test": {
+    "reviews": 68,
+    "precision": 0.808,
+    "recall": 0.87,
+    "f1": 0.838,
+    "polarity_accuracy": 0.878,
+    "mentions": 74
+  }
+}

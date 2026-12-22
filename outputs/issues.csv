@@ -1,11 +1,11 @@
 aspect,mentions,avg_sentiment,negative_mentions,intensity,value_at_risk,critical_mentions,avg_rating_when_mentioned,negative_rate,complaint_share,recent_neg,baseline_neg_per_window,trend_ratio,severity,priority_score,emerging,priority,label,owner,hotspot
-packaging,457,-0.002,209,0.660,431.000,0.000,3.129,0.457,0.070,57,29.500,1.902,0.600,62.100,True,P1,Packaging & Leakage,Packaging / Supply Chain,"Dal Makhani Ready Meal (product, 2.4x)"
-delivery,644,0.224,311,0.476,642.000,0.000,3.110,0.483,0.104,27,29.000,0.933,0.500,61.900,False,P1,Delivery & Timeliness,Logistics,no single hotspot
-taste,1020,0.308,287,0.646,607.000,0.000,3.381,0.281,0.096,41,36.000,1.135,0.400,57.200,False,P1,Taste & Quality,Product / R&D,no single hotspot
-food_safety,169,-0.368,128,0.648,255.000,104.000,2.444,0.757,0.043,24,17.500,1.351,1.000,51.800,False,P1,Freshness & Food Safety,Quality Assurance (QA),"Chennai (region, 1.56x)"
-labelling,200,0.167,81,0.380,157.000,18.000,3.355,0.405,0.027,11,14.000,0.800,0.650,21.700,False,P1,Nutrition & Labelling,Regulatory / QA,"Dal Makhani Ready Meal (product, 1.41x)"
-price,594,0.187,270,0.558,536.000,0.000,3.025,0.455,0.090,36,38.000,0.949,0.300,51.600,False,P2,Price & Value,Pricing / Marketing,"Paneer Butter Masala Bowl (product, 1.37x)"
-portion,468,0.037,244,0.411,505.000,0.000,2.970,0.521,0.081,37,34.000,1.086,0.350,50.100,False,P2,Portion Size,Product / R&D,no single hotspot
-refund,243,0.009,154,0.502,332.000,0.000,2.757,0.634,0.051,30,20.500,1.442,0.700,49.900,False,P2,Refunds & Returns,Finance / CX,no single hotspot
-app,423,0.100,195,0.463,394.000,0.000,3.125,0.461,0.065,30,25.500,1.170,0.450,44.000,False,P2,App & Checkout,Tech / Product,"NPS Survey (channel, 1.33x)"
-support,356,0.106,188,0.408,383.000,0.000,3.034,0.528,0.063,31,29.000,1.067,0.500,42.300,False,P2,Customer Support,Customer Experience (CX),"Bengaluru (region, 1.43x)"
+packaging,457,-0.017,209,0.638,431.000,0.000,3.129,0.457,0.070,57,29.500,1.902,0.600,60.700,True,P1,Packaging & Leakage,Packaging / Supply Chain,"Dal Makhani Ready Meal (product, 2.4x)"
+taste,1020,0.251,317,0.833,668.000,0.000,3.381,0.311,0.106,49,39.500,1.235,0.400,65.500,False,P1,Taste & Quality,Product / R&D,no single hotspot
+delivery,644,0.096,311,0.568,642.000,0.000,3.110,0.483,0.104,27,29.000,0.933,0.500,61.500,False,P1,Delivery & Timeliness,Logistics,no single hotspot
+price,594,0.111,291,0.784,577.000,0.000,3.025,0.490,0.097,43,40.500,1.060,0.300,58.300,False,P1,Price & Value,Pricing / Marketing,"Paneer Butter Masala Bowl (product, 1.35x)"
+food_safety,169,-0.565,148,0.767,299.000,104.000,2.444,0.876,0.049,25,20.000,1.238,1.000,55.800,False,P1,Freshness & Food Safety,Quality Assurance (QA),"Chennai (region, 1.52x)"
+labelling,200,0.171,87,0.428,164.000,18.000,3.355,0.435,0.029,11,15.500,0.727,0.650,22.700,False,P1,Nutrition & Labelling,Regulatory / QA,"Hyderabad (region, 1.36x)"
+portion,468,-0.157,244,0.811,505.000,0.000,2.970,0.521,0.081,37,34.000,1.086,0.350,53.000,False,P2,Portion Size,Product / R&D,no single hotspot
+refund,243,-0.280,154,0.776,332.000,0.000,2.757,0.634,0.051,30,20.500,1.442,0.700,51.500,False,P2,Refunds & Returns,Finance / CX,no single hotspot
+support,356,-0.311,188,0.968,383.000,0.000,3.034,0.528,0.063,31,29.000,1.067,0.500,46.800,False,P2,Customer Support,Customer Experience (CX),"Bengaluru (region, 1.43x)"
+app,423,0.039,202,0.639,403.000,0.000,3.125,0.478,0.067,30,27.500,1.088,0.450,44.400,False,P2,App & Checkout,Tech / Product,"NPS Survey (channel, 1.33x)"
