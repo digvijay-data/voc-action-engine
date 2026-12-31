@@ -1,6 +1,6 @@
 # Voice of Customer — Action Plan
 
-_Period: 01 Jun 2026 – 30 Nov 2026 · 3,000 pieces of feedback · generated 22 Dec 2026_
+_Period: 01 Jun 2026 – 30 Nov 2026 · 3,000 pieces of feedback · generated 31 Dec 2026_
 
 ## Headline numbers
 

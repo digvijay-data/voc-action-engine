@@ -26,5 +26,13 @@
     "f1": 0.838,
     "polarity_accuracy": 0.878,
     "mentions": 74
+  },
+  "food_safety_alerts_test": {
+    "reviews": 130,
+    "incidents": 17,
+    "found": 15,
+    "alerts": 36,
+    "recall": 0.882,
+    "precision": 0.417
   }
 }

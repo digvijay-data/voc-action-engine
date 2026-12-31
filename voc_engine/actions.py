@@ -157,9 +157,11 @@ def close_the_loop_queue(reviews: pd.DataFrame, limit: int = 50) -> pd.DataFrame
         return q.assign(urgency=[], reason=[], suggested_reply=[])
     q["urgency"] = q["critical"].map({True: "Critical (24h)", False: "High (48h)"})
     q["reason"] = q.apply(
-        lambda x: "Food-safety / critical mention" if x["critical"] else "Unhappy premium customer", axis=1)
+        lambda x: f"Food safety: {x['incident']}" if x["critical"] else "Unhappy premium customer", axis=1)
 
     def reply(row) -> str:
+        if row["critical"]:
+            return REPLY_TEMPLATES["food_safety"]
         for a in ["food_safety", "refund", "packaging", "delivery", "support"]:
             if a in row["aspects"]:
                 return REPLY_TEMPLATES[a]

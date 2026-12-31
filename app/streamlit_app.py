@@ -118,8 +118,8 @@ for row in emerging.itertuples(index=False):
     st.error(f"🚨 **Emerging issue: {row.label}** — {int(row.recent_neg)} complaints in the last 4 weeks vs "
              f"~{row.baseline_neg_per_window:.0f} usual ({row.trend_ratio:.1f}×). Hotspot: {row.hotspot}.")
 if k["critical_reviews"]:
-    st.warning(f"⚠️ {k['critical_reviews']} reviews mention food-safety terms "
-               "(mould, food poisoning, expired, allergy…). See **Close the loop**.")
+    st.warning(f"⚠️ {k['critical_reviews']} reviews report a food-safety incident "
+               "(mould, insects, illness, past its date, undeclared allergen). See **Close the loop**.")
 
 tabs = st.tabs(["📋 Action plan", "📊 Issue priorities", "📈 Trends", "🔎 Evidence explorer",
                 "🧩 Discovered themes", "📞 Close the loop", "🧪 Real-review check"])

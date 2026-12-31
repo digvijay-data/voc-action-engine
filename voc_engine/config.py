@@ -114,12 +114,6 @@ ASPECTS: dict[str, Aspect] = {
     ]
 }
 
-# Words that on their own escalate a review to "critical" (food safety / legal).
-CRITICAL_TERMS: tuple[str, ...] = (
-    "food poisoning", "vomit", "hospital", "insect", "mould", "mold", "fungus",
-    "hair in", "foreign object", "allergic reaction", "allergy", "expired", "consumer court",
-)
-
 # Hinglish / domain words VADER doesn't know. Values use VADER's -4..+4 scale.
 LEXICON_PATCH: dict[str, float] = {
     "bekaar": -2.5, "bakwas": -3.0, "ghatiya": -3.0, "mehenga": -1.2, "kharab": -2.3,
@@ -233,4 +227,5 @@ class Settings:
     negative_threshold: float = -0.05
     positive_threshold: float = 0.05
     n_topics: int = 10
+    incident_max_sentiment: float = 0.1  # a food-safety sentence scoring above this is praise
     evidence_per_aspect: int = 3

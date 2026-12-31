@@ -6,6 +6,8 @@
   own star rating (3-star reviews are left out). Ratings are hidden from the engine.
 * Issue tagging: the labelled reviews in data/real_review_labels.csv. The "dev" rows were used to
   extend the keyword taxonomy, the "test" rows were labelled afterwards and only scored.
+* Food-safety alerts: 130 food reviews from the train split that contain a safety word, labelled after
+  the patterns in voc_engine/safety.py were finished (data/real_incident_labels.csv).
 """
 
 from __future__ import annotations
@@ -22,7 +24,9 @@ sys.path.insert(0, str(ROOT))
 
 from voc_engine import nlp  # noqa: E402
 from voc_engine.data import normalize_columns  # noqa: E402
+from voc_engine.nlp import clean_text  # noqa: E402
 from voc_engine.real_data import load_amazon, packaged_food  # noqa: E402
+from voc_engine.safety import review_incident  # noqa: E402
 
 
 def sentiment_metrics(reviews: pd.DataFrame) -> dict:
@@ -55,6 +59,15 @@ def aspect_metrics(reviews: pd.DataFrame, labels: pd.DataFrame) -> dict:
             "f1": round(2 * p * r / (p + r), 3), "polarity_accuracy": round(right / judged, 3), "mentions": judged}
 
 
+def safety_metrics(reviews: pd.DataFrame, labels: pd.DataFrame) -> dict:
+    """Food-safety alerts against reviews labelled as reporting a real incident or not."""
+    alert = pd.Series([bool(review_incident(clean_text(t), nlp.sentiment)) for t in reviews.text.reindex(labels.row)])
+    real = labels.incident.astype(bool).reset_index(drop=True)
+    hits = int((alert & real).sum())
+    return {"reviews": len(labels), "incidents": int(real.sum()), "found": hits, "alerts": int(alert.sum()),
+            "recall": round(hits / int(real.sum()), 3), "precision": round(hits / int(alert.sum()), 3)}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
@@ -69,6 +82,8 @@ def main() -> None:
     nlp.MODEL_WEIGHT = blend
     for split, rows in labels.groupby("split"):
         result[f"issue_tagging_{split}"] = aspect_metrics(amazon, rows)
+    safety = pd.read_csv(ROOT / "data/real_incident_labels.csv")
+    result["food_safety_alerts_test"] = safety_metrics(load_amazon(args.data, "train"), safety)
     (ROOT / "outputs/real_review_eval.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 

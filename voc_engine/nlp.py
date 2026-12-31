@@ -17,7 +17,8 @@ import numpy as np
 import pandas as pd
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
-from .config import ASPECTS, CRITICAL_TERMS, LEXICON_PATCH, PHRASE_SENTIMENT, Settings
+from .config import ASPECTS, LEXICON_PATCH, PHRASE_SENTIMENT, Settings
+from .safety import incident
 from .sentiment_model import get_model
 
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\s+(?:but|however|although)\s+", re.IGNORECASE)
@@ -48,7 +49,6 @@ def _kw_pattern(keywords: tuple[str, ...]) -> re.Pattern[str]:
 
 
 ASPECT_PATTERNS = {key: _kw_pattern(a.keywords) for key, a in ASPECTS.items()}
-CRITICAL_PATTERN = _kw_pattern(CRITICAL_TERMS)
 
 
 # "Found a hair in it, disgusting" is a safety complaint, not a comment on the recipe.
@@ -90,7 +90,7 @@ def analyze(df: pd.DataFrame, settings: Settings | None = None) -> tuple[pd.Data
     Returns
     -------
     reviews : one row per review with ``sentiment``, ``sentiment_label``,
-              ``aspects`` (list) and ``critical`` flag added.
+              ``aspects`` (list) ``critical`` flag and ``incident`` type added.
     mentions : one row per (review, aspect) with aspect-level sentiment —
                the unit that the scoring/actions layer aggregates.
     """
@@ -98,7 +98,7 @@ def analyze(df: pd.DataFrame, settings: Settings | None = None) -> tuple[pd.Data
     reviews = df.copy()
     reviews["clean_text"] = reviews["text"].map(clean_text)
 
-    review_scores, review_aspects, mention_rows = [], [], []
+    review_scores, review_aspects, review_incidents, mention_rows = [], [], [], []
     for row in reviews.itertuples(index=False):
         sentences = split_sentences(row.clean_text) or [row.clean_text]
         sent_scores = [sentiment(s) for s in sentences]
@@ -112,14 +112,22 @@ def analyze(df: pd.DataFrame, settings: Settings | None = None) -> tuple[pd.Data
         per_aspect: dict[str, list[float]] = {}
         snippets: dict[str, list[str]] = {}
         critical_aspects: set[str] = set()
+        incidents: list[str] = []
         for s, s_score in zip(sentences, sent_scores):
-            is_critical = bool(CRITICAL_PATTERN.search(s))
-            for a in tag_aspects(s):
+            # A sentence of praise ("no more allergic reactions!") isn't an incident.
+            kind = incident(s) if s_score < settings.incident_max_sentiment else None
+            tags = tag_aspects(s)
+            if kind:
+                incidents.append(kind)
+                if not {"food_safety", "labelling"} & set(tags):
+                    tags.append("food_safety")
+            for a in tags:
                 per_aspect.setdefault(a, []).append(s_score)
                 snippets.setdefault(a, []).append(s)
-                if is_critical:
+                if kind:
                     critical_aspects.add(a)
         review_aspects.append(sorted(per_aspect))
+        review_incidents.append(incidents[0] if incidents else "")
         for a, scores in per_aspect.items():
             a_score = float(np.mean(scores))
             # Neutral-sounding complaint ("never arrived") in a 1-star review
@@ -137,7 +145,8 @@ def analyze(df: pd.DataFrame, settings: Settings | None = None) -> tuple[pd.Data
         labels=["negative", "neutral", "positive"],
     ).astype(str)
     reviews["aspects"] = review_aspects
-    reviews["critical"] = reviews["clean_text"].map(lambda t: bool(CRITICAL_PATTERN.search(t)))
+    reviews["incident"] = review_incidents
+    reviews["critical"] = reviews["incident"] != ""
 
     mentions = pd.DataFrame(mention_rows, columns=["review_id", "aspect", "aspect_sentiment",
                                                      "critical_mention", "snippet"])

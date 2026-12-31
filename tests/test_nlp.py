@@ -1,6 +1,9 @@
 import pandas as pd
+import pytest
 
+from voc_engine.actions import close_the_loop_queue
 from voc_engine.nlp import analyze, clean_text, sentiment, split_sentences, tag_aspects
+from voc_engine.safety import incident
 from voc_engine.sentiment_model import get_model
 
 
@@ -78,3 +81,35 @@ def test_model_handles_unknown_text():
 def test_disgust_about_contamination_is_not_a_taste_complaint():
     assert tag_aspects("Found a hair in the food, disgusting.") == ["food_safety"]
     assert tag_aspects("The sauce was disgusting.") == ["taste"]
+
+
+@pytest.mark.parametrize(("text", "kind"), [
+    ("One of the bags was covered in mold.", "mould"),
+    ("They sent me boxes that expired two years ago.", "past its date"),
+    ("My daughter got very sick after eating it.", "illness"),
+    ("Tiny bugs were crawling in the packet.", "insect or pest"),
+    ("Allergen info missing, it contains nuts and my son has an allergy.", "allergen"),
+])
+def test_real_incidents_are_flagged(text, kind):
+    assert incident(text) == kind
+
+
+@pytest.mark.parametrize("text", [
+    "The shortbread comes out of these molds easily.",
+    "I have a wheat allergy and these crackers are perfect.",
+    "It tastes like vomit.",
+    "The tea was not expired, it just had no flavour.",
+    "My coupon had expired at checkout.",
+    "I got sick of the fake sweetness.",
+])
+def test_harmless_uses_of_safety_words_are_not_flagged(text):
+    assert incident(text) is None
+
+
+def test_incident_reaches_the_callback_queue_with_its_reason():
+    df = pd.DataFrame({
+        "review_id": ["A"], "date": pd.to_datetime(["2026-01-01"]), "rating": [1], "channel": "x", "product": "p",
+        "region": "r", "customer_tier": "new", "text": ["Got sick after eating this, awful."],
+    })
+    queue = close_the_loop_queue(analyze(df)[0])
+    assert queue.loc[0, "reason"] == "Food safety: illness"

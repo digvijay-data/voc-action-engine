@@ -4,9 +4,7 @@
 
 [![CI](https://github.com/digvijay-data/voc-action-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/digvijay-data/voc-action-engine/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License: MIT
-
-**Data credits:** the sentiment model is trained on the Amazon and Yelp review benchmarks of Zhang, Zhao and LeCun, *Character-level Convolutional Networks for Text Classification* (NIPS 2015), built from McAuley and Leskovec (2013) and the Yelp Dataset Challenge 2015. Their review texts are not included in this repo; `scripts/train_sentiment.py` explains how to download them.](https://img.shields.io/badge/license-MIT-green)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 [![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://voc-action-engine.streamlit.app)
 
 > 🔗 **Live demo:** [voc-action-engine.streamlit.app](https://voc-action-engine.streamlit.app) (Streamlit Community Cloud; see [Deploy your own live demo](#deploy-your-own-live-demo))
@@ -34,6 +32,17 @@ The dashboard sample is synthetic, so version 2 was also tested on **1,283 real 
 VADER counts emotional words, so it missed complaints like *"No flavor at all"* or *"hard as a rock"*. The new model learned from about 185,000 real Amazon and Yelp reviews. It adds 0.3 MB, runs on NumPy alone and is blended 80/20 with VADER, which still covers the Hinglish words. Full numbers: [`outputs/real_review_eval.json`](outputs/real_review_eval.json).
 
 The labelled test set is small (68 reviews, mostly about taste and price), so treat the last two rows as indicative.
+
+### Food-safety alerts
+
+Every food-safety alert asks someone to phone a customer within 24 hours, so a keyword isn't enough: "mold" is also a baking mould and "allergy" is mostly people happy to have found something they can eat. The engine now looks for something that happened to the customer (mould, insects, a foreign object, goods sold past their date, illness, an undeclared allergen) in a sentence that isn't praise.
+
+| 130 real food reviews containing a safety word, 17 of them real incidents | Before | Now |
+|---|---:|---:|
+| Incidents found | 10 of 17 | **15 of 17** |
+| Alerts that were real | 10 of 38 (26%) | **15 of 36 (42%)** |
+
+These reviews were chosen for being tricky, and more than half of the alerts on them are still false. I kept it that way round on purpose: a wasted call costs less than a missed one. The labels were made with the help of a language model and the sample is small.
 
 ![Real-review check tab](docs/images/real_reviews.png)
 
@@ -74,7 +83,7 @@ The engine reads every piece of feedback and answers the questions a CX or opera
 | Machine learning | scikit-learn: TF-IDF + logistic regression (sentiment), TF-IDF + NMF (topic modelling) |
 | Generative AI (optional) | Anthropic Claude API (`anthropic` SDK), grounded JSON action briefs with a rule-based fallback |
 | Dashboard | Streamlit + Plotly |
-| Quality | pytest (31 tests), ruff, GitHub Actions CI |
+| Quality | pytest (43 tests), ruff, GitHub Actions CI |
 | Tooling | Playwright (screenshots / demo GIF), Makefile, Streamlit Community Cloud ready |
 
 ---
@@ -189,13 +198,6 @@ All screenshots are of the real running app on the sample dataset, captured with
 
 ![Close the loop](docs/images/close_the_loop.png)
 
----|---|
-| ![Priorities](docs/images/priorities.png) | ![Trends](docs/images/trends.png) |
-
-| Discovered themes + model quality | Close-the-loop queue |
-|---|---|
-| ![Themes](docs/images/themes.png) | ![Close the loop](docs/images/close_the_loop.png) |
-
 ---
 
 ## Quick start
@@ -288,7 +290,7 @@ score = 100 × Σ wᵢ · driverᵢ / Σ wᵢ
 | Severity | 0.15 | Business / safety severity from the taxonomy (food safety = 1.0, price = 0.3) |
 | Value at risk | 0.10 | Complaints weighted by customer tier (premium 4×, regular 2×, new 1×) |
 
-**P1** ≥ 55 *or* ≥ 3 critical mentions (mould, food poisoning, expired, allergen…) · **P2** ≥ 35 · **P3** otherwise. All weights, thresholds, keywords, severities, owners and playbook actions live in [`voc_engine/config.py`](voc_engine/config.py), so you can adapt the engine to a new industry (SaaS, fintech, hospitality) by editing one file.
+**P1** ≥ 55 *or* ≥ 3 reported food-safety incidents · **P2** ≥ 35 · **P3** otherwise. All weights, thresholds, keywords, severities, owners and playbook actions live in [`voc_engine/config.py`](voc_engine/config.py), so you can adapt the engine to a new industry (SaaS, fintech, hospitality) by editing one file.
 
 ---
 
@@ -303,6 +305,7 @@ voc-action-engine/
 │   ├── sentiment_model.py      # model trained on real reviews (NumPy inference)
 │   ├── real_data.py            # loaders for the public review benchmarks
 │   ├── nlp.py                  # cleaning, sentence split, aspect tagging, sentiment, evaluation
+│   ├── safety.py               # is this a real food-safety incident? (24h alerts)
 │   ├── scoring.py              # priority score, trends, emerging issues, hotspot lift
 │   ├── topics.py               # TF-IDF + NMF theme discovery
 │   ├── actions.py              # action cards, evidence quotes, close-the-loop queue
@@ -311,9 +314,10 @@ voc-action-engine/
 │   ├── report.py               # Markdown + CSV outputs
 │   └── cli.py                  # `python -m voc_engine generate|run`
 ├── data/reviews.csv            # 3,000-row seeded sample dataset
+├── data/real_incident_labels.csv # food-safety labels for 130 real reviews (row numbers, no text)
 ├── data/real_review_labels.csv # issue labels for 182 real reviews (row numbers, no text)
 ├── outputs/                    # sample results (report + CSVs)
-├── tests/                      # 31 pytest tests (NLP, data, pipeline, LLM fallback)
+├── tests/                      # 43 pytest tests (NLP, data, pipeline, LLM fallback)
 ├── scripts/train_sentiment.py  # retrains the sentiment model
 ├── scripts/evaluate_real.py    # accuracy on real reviews
 ├── scripts/screenshots.py      # regenerates README screenshots (Playwright)
@@ -325,7 +329,7 @@ voc-action-engine/
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q        # 31 passed
+pytest -q        # 43 passed
 ruff check .
 ```
 
@@ -351,4 +355,6 @@ Built by **Digvijay**, a food-technology graduate working in data and AI, as par
 
 Open to freelance work on NLP, customer analytics and dashboards. Reach out via GitHub.
 
-License: MIT
+## License
+
+MIT. **Data credits:** the sentiment model is trained on the Amazon and Yelp review benchmarks of Zhang, Zhao and LeCun, *Character-level Convolutional Networks for Text Classification* (NIPS 2015), built from McAuley and Leskovec (2013) and the Yelp Dataset Challenge 2015. Their review texts are not included in this repo; `scripts/train_sentiment.py` explains how to download them.
